@@ -10,11 +10,7 @@ Install Node.js, then:
 npm start
 ```
 
-Open http://localhost:4173. Only your computer can open that address. To play with other people, use the hosted copy below, or put the `site` folder on any static web host that uses https. There is nothing to build and no server to run.
-
-## Hosting
-
-Every push to the default branch runs the tests and publishes `site` to GitHub Pages. This needs Settings > Pages > Source set to "GitHub Actions" once.
+Open http://localhost:4173. Only your computer can open that address. To play with other people, put the `site` folder on any static web host that uses https. There is nothing to build and no server to run.
 
 ## How a lobby works
 

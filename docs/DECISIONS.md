@@ -24,6 +24,6 @@ metabot.gg draws them measured from the bottom edge. The flipped positions match
 
 MQTT.js 5.18.1 and Chakra Petch 5.3.1 were the latest stable releases on npm. Both are stored in `site/vendor`, so the page loads no code from other sites.
 
-## The page is hosted on GitHub Pages
+## Hosting is separate from the repository
 
-It is free for public repositories and serves the `site` folder as it is. The workflow follows the default branch by asking GitHub for its name, so renaming the branch does not break it.
+The `site` folder is uploaded to a static host by hand. GitHub only runs the tests.
