@@ -10,7 +10,7 @@
     {
       "binding": "DB",
       "database_name": "dow4-map-bans",
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "13de0935-b9e1-481b-83c5-316bbfda6942",
       "migrations_dir": "worker/migrations"
     }
   ],
