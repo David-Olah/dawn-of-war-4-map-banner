@@ -7,6 +7,7 @@ export const SERIES = [1, 3, 5, 7];
 
 const SEATS_PER_TEAM = 3;
 const MAX_MEMBERS = 60;
+export const MAX_SEEN = 100;
 
 export const defaultFilters = (players) => ({ types: ["annihilation"], biomes: [], players: [players] });
 
@@ -20,6 +21,10 @@ export function newLobby(hostId, hostName) {
     seats: Array(SEATS_PER_TEAM * 2).fill(null),
     removed: {},
     round: 0,
+    roundId: null,
+    startedAt: 0,
+    // Everyone who was present at any point since the round started, by id.
+    seen: {},
     firstTeam: null,
     pool: [],
     order: [],
@@ -150,6 +155,9 @@ function start(state, flip) {
   state.bansNeeded = bansFor(state.settings, state.pool.length);
   state.bans = [];
   state.round += 1;
+  state.roundId = crypto.randomUUID();
+  state.startedAt = Date.now();
+  state.seen = Object.fromEntries(Object.entries(state.members).map(([id, m]) => [id, m.name]));
   state.phase = "banning";
   return null;
 }
@@ -164,6 +172,9 @@ export function applyAction(state, from, action, flip = coinFlip) {
     if (Object.hasOwn(state.removed, from)) return "The host removed you from this lobby.";
     if (!Object.hasOwn(state.members, from) && Object.keys(state.members).length >= MAX_MEMBERS) return "This lobby is full.";
     state.members[from] = { name: cleanName(action.name) };
+    if (state.phase === "banning" && (Object.hasOwn(state.seen, from) || Object.keys(state.seen).length < MAX_SEEN)) {
+      state.seen[from] = state.members[from].name;
+    }
     return null;
   }
   if (!Object.hasOwn(state.members, from)) return "You are not in this lobby.";
@@ -216,6 +227,24 @@ export function applyAction(state, from, action, flip = coinFlip) {
     default:
       return "That action is not valid.";
   }
+}
+
+// The record kept of a finished round.
+export function roundRecord(state) {
+  const players = [...new Map(state.order.map((p) => [p.id, p])).values()];
+  return {
+    id: state.roundId,
+    round: state.round,
+    startedAt: state.startedAt,
+    finishedAt: Date.now(),
+    playerCount: state.settings.players,
+    bestOf: state.settings.bestOf,
+    firstTeam: state.firstTeam,
+    players: players.map((p) => ({ name: p.name, team: p.team })),
+    observers: Object.keys(state.seen).filter((id) => !players.some((p) => p.id === id)).map((id) => state.seen[id]),
+    bans: state.bans.map((b) => ({ map: b.map, player: players.findIndex((p) => p.id === b.by) })),
+    mapsLeft: mapsLeft(state),
+  };
 }
 
 export const mapName = (id) => MAP_BY_ID.get(id)?.name ?? id;

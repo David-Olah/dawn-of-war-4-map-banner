@@ -10,7 +10,7 @@ Install Node.js, then:
 npm start
 ```
 
-Open http://localhost:4173. Only your computer can open that address. To play with other people, put the `site` folder on any static web host that uses https. There is nothing to build and no server to run.
+Open http://localhost:4173. Only your computer can open that address. To play with other people, put the `site` folder on any web host that uses https. Lobbies need no server. Ban history does, see below.
 
 ## How a lobby works
 
@@ -25,6 +25,32 @@ Open http://localhost:4173. Only your computer can open that address. To play wi
 Pages talk through two free public MQTT brokers, run by EMQX and HiveMQ. Messages are encrypted with a key made from the invite code, so anyone with the code can read the lobby and the brokers cannot. The brokers are free services with no uptime promise. Their addresses are in `site/js/relay.js`, and also in the content security policy in `site/index.html`.
 
 The host's page flips the coin and sends the result to everyone.
+
+## Ban history
+
+When a round of bans finishes, the host's page sends a record to `/api/rounds`: the names of the players and observers, the bans in order, the maps left, and the start and finish times. Unfinished rounds are not recorded. If sending fails, the record waits in the host's browser and is sent the next time the site is open.
+
+`/history` shows the records behind a password, with search, a spreadsheet download, and a delete button. Records are sent by players' browsers without a login, so a determined person could send a made-up one.
+
+This part runs on Cloudflare Workers with a D1 database. The code is in `worker`. To set it up on a new account:
+
+```
+npm ci
+npx wrangler login
+npx wrangler d1 create dow4-map-bans
+```
+
+Put the database id it prints into `wrangler.jsonc`, then:
+
+```
+npx wrangler d1 migrations apply dow4-map-bans --remote
+npx wrangler secret put HISTORY_KEY
+npm run deploy
+```
+
+`HISTORY_KEY` is the password for `/history` and needs at least 12 characters. After that, `npm run deploy` publishes every change. Uploading only the `site` folder in the Cloudflare dashboard would remove the history service.
+
+To run it locally, copy `.dev.vars.example` to `.dev.vars`, apply the migrations with `--local`, and use `npm run dev`.
 
 ## Add a map
 

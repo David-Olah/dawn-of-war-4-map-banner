@@ -26,4 +26,10 @@ MQTT.js 5.18.1 and Chakra Petch 5.3.1 were the latest stable releases on npm. Bo
 
 ## Hosting is separate from the repository
 
-The `site` folder is uploaded to a static host by hand. GitHub only runs the tests.
+The site is published to Cloudflare with `npm run deploy`. GitHub only runs the tests.
+
+## Ban history lives in Cloudflare D1
+
+The site is already on Cloudflare and the free tier covers far more rounds than expected. One table holds one JSON record per round, since records are only listed and searched as a whole. The history page checks a single password instead of accounts because only the owner reads it. IP addresses are used for rate limiting and are not stored.
+
+Wrangler 4.177.0 is the latest stable release and supports the Node version in `.node-version`.

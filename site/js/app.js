@@ -7,6 +7,7 @@ import {
 import { connectRelay } from "./relay.js";
 import { hostLobby, joinLobby } from "./session.js";
 import { formatCode, parseCode } from "./secure.js";
+import { saveRound, sendSavedRounds } from "./history-queue.js";
 import { dropOldLobbies, forgetLobby, getIdentity, local, savedLobby, saveLobby, tab } from "./storage.js";
 
 const app = document.getElementById("app");
@@ -118,7 +119,7 @@ async function enter(code) {
     const common = { identity, name, connect: connectRelay, onChange: draw };
     const isMine = saved && saved.state.hostId === identity.id;
     if (!code || isMine) {
-      session = await hostLobby({ ...common, saved: isMine ? saved : null, save: (r) => saveLobby({ ...r, slot: identity.slot }) });
+      session = await hostLobby({ ...common, onFinished: saveRound, saved: isMine ? saved : null, save: (r) => saveLobby({ ...r, slot: identity.slot }) });
     } else {
       session = await joinLobby({ ...common, code });
     }
@@ -529,6 +530,7 @@ document.addEventListener("keydown", (e) => {
 });
 
 dropOldLobbies();
+sendSavedRounds();
 const invited = parseCode(location.hash);
 // Reloading the page goes straight back into the lobby.
 if (invited && tab.get("active") === invited && local.get("name")) enter(invited);

@@ -4,6 +4,11 @@
   "type": "module",
   "scripts": {
     "start": "node serve.js",
-    "test": "node --test"
+    "test": "node --test",
+    "dev": "wrangler dev",
+    "deploy": "node --test && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
   }
 }

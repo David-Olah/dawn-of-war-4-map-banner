@@ -1,4 +1,4 @@
-import { applyAction, dropMember, isPlaying, newLobby } from "./lobby.js";
+import { applyAction, dropMember, isPlaying, newLobby, roundRecord } from "./lobby.js";
 import { codeFor, newSalt, openRoom, seal, unseal } from "./secure.js";
 
 const BEAT = 4000;
@@ -23,11 +23,16 @@ export function startTicker(fn, every) {
   };
 }
 
-export async function hostLobby({ identity, name, saved, connect, save, onChange }) {
+export async function hostLobby({ identity, name, saved, connect, save, onChange, onFinished = () => {} }) {
   const salt = saved?.salt ?? newSalt();
   const code = await codeFor(identity.pub, salt);
   const room = await openRoom(code);
   const state = saved?.state ?? newLobby(identity.id, name);
+  // Lobbies saved before rounds were recorded do not have these.
+  state.seen ??= {};
+  state.roundId ??= crypto.randomUUID();
+  state.startedAt ??= Date.now();
+  let recorded = state.phase === "done" ? state.roundId : null;
   const acks = saved?.acks ?? {};
   const lastSeen = {};
   let rev = saved?.rev ?? 0;
@@ -55,6 +60,10 @@ export async function hostLobby({ identity, name, saved, connect, save, onChange
   }
   function changed() {
     persist();
+    if (state.phase === "done" && recorded !== state.roundId) {
+      recorded = state.roundId;
+      onFinished(roundRecord(state));
+    }
     onChange();
     publish();
   }

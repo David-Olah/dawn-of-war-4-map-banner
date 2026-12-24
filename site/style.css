@@ -194,3 +194,19 @@ b.pt { width: 28px; height: 28px; display: grid; place-items: center; border: 2p
 @media (prefers-reduced-motion: reduce) {
   .coin { animation: none; }
 }
+
+.records { max-width: 1200px; margin: 0 auto; padding: 16px; display: grid; gap: 12px; }
+.records .top { flex-wrap: wrap; }
+.records .invite { flex-wrap: wrap; }
+.records .invite input { width: 230px; padding: 5px 12px; }
+.records-body { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 12px; align-items: start; }
+#rounds { display: grid; gap: 10px; }
+.round { overflow-wrap: anywhere; }
+.round-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+.round-head .tool { margin-left: auto; }
+.round-bans { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
+.ranking { list-style: none; padding: 0; }
+.ranking li { display: flex; gap: 8px; }
+@media (max-width: 760px) {
+  .records-body { grid-template-columns: minmax(0, 1fr); }
+}
