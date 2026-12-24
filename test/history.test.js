@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import worker, { checkRound } from "../worker/index.js";
 import { applyAction, currentTurn, mapsLeft, newLobby, roundRecord } from "../site/js/lobby.js";
-import { averageTurn, filterRounds, firstPercent, mapStats, matches, percent, toCsv, toMapCsv, toStatsCsv } from "../site/js/history-data.js";
+import { averageTurn, filterRounds, firstPercent, mapStats, matches, percent, statGroups, toCsv, toMapCsv, toStatsCsv } from "../site/js/history-data.js";
 
 const KEY = "a long test password é";
 
@@ -192,7 +192,17 @@ test("the pivot table sheet averages to the same ban rate as the page", () => {
   assert.equal(lines.length, 10);
   const steel = lines.filter((l) => l[4] === "Steel Edge").map((l) => Number(l[5]));
   assert.equal((steel.reduce((a, b) => a + b) / steel.length) * 100, percent(mapStats(rounds).rows.find((r) => r.map === "steel-edge").overall));
-  const table = toStatsCsv(mapStats(rounds)).trim().split("\r\n");
+  const table = toStatsCsv(statGroups(rounds)).trim().split("\r\n");
   assert.equal(table.length, 6);
-  assert.ok(table[1].startsWith('"Steel Edge","66.7","2","3","50.0","1","2","100.0","1","1",""'));
+  assert.ok(table[1].startsWith('"1v1","Steel Edge","66.7","2","3","50.0","1","2","100.0","1","1",""'));
+});
+
+test("stats are split by player count, with a combined group when there is more than one", () => {
+  const mixed = [...rounds, sample(1, ["steel-edge"], ["grey-lake"], { playerCount: 4 })];
+  const groups = statGroups(mixed);
+  assert.deepEqual(groups.map((g) => [g.label, g.stats.rounds]), [["1v1", 3], ["2v2", 1], ["All player counts", 4]]);
+  const steel = groups.map((g) => g.stats.rows.find((r) => r.map === "steel-edge").overall);
+  assert.deepEqual(steel, [{ pool: 3, banned: 2 }, { pool: 1, banned: 1 }, { pool: 4, banned: 3 }]);
+  assert.deepEqual(statGroups(rounds).map((g) => g.label), ["1v1"]);
+  assert.deepEqual(statGroups([]), []);
 });

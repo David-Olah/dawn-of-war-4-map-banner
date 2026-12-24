@@ -51,6 +51,14 @@ export function mapStats(rounds) {
   return { rounds: rounds.length, counts, rows: [...rows.values()], average };
 }
 
+// One set of stats for each player count that has rounds, then all of them together if there is more than one.
+export function statGroups(rounds) {
+  const groups = [2, 4, 6]
+    .map((n) => ({ label: `${n / 2}v${n / 2}`, stats: mapStats(rounds.filter((r) => r.playerCount === n)) }))
+    .filter((g) => g.stats.rounds);
+  return groups.length > 1 ? [...groups, { label: "All player counts", stats: mapStats(rounds) }] : groups;
+}
+
 export const firstPercent = (row) => (row.overall.pool ? (row.first / row.overall.pool) * 100 : null);
 export const averageTurn = (row) => (row.overall.banned ? row.turns / row.overall.banned : null);
 
@@ -94,14 +102,19 @@ export function toMapCsv(rounds) {
   ]);
 }
 
-export function toStatsCsv(stats) {
+export function toStatsCsv(groups) {
   const number = (v) => (v === null ? "" : v.toFixed(1));
-  const cells = (row, name) => [
-    name, number(percent(row.overall)), row.overall.banned, row.overall.pool,
+  const cells = (label, row, name) => [
+    label, name, number(percent(row.overall)), row.overall.banned, row.overall.pool,
     ...SERIES.flatMap((n) => [number(percent(row.series[n])), row.series[n].banned, row.series[n].pool]),
     number(firstPercent(row)), number(averageTurn(row)),
   ];
-  const head = ["Map", ...["Overall", ...SERIES.map((n) => `BO${n}`)].flatMap((n) => [`${n} ban %`, `${n} bans`, `${n} rounds in pool`]), "Banned first %", "Average ban number"];
-  const rows = [...stats.rows].sort((a, b) => percent(b.overall) - percent(a.overall));
-  return sheet([head, ...rows.map((r) => cells(r, mapName(r.map))), cells(stats.average, "All maps together")]);
+  const head = ["Players", "Map", ...["Overall", ...SERIES.map((n) => `BO${n}`)].flatMap((n) => [`${n} ban %`, `${n} bans`, `${n} rounds in pool`]), "Banned first %", "Average ban number"];
+  return sheet([
+    head,
+    ...groups.flatMap(({ label, stats }) => [
+      ...[...stats.rows].sort((a, b) => percent(b.overall) - percent(a.overall)).map((r) => cells(label, r, mapName(r.map))),
+      cells(label, stats.average, "All maps together"),
+    ]),
+  ]);
 }

@@ -205,6 +205,9 @@ b.pt { width: 28px; height: 28px; display: grid; place-items: center; border: 2p
 select { font: inherit; color: inherit; background: #0e0e10; border: 1px solid var(--line); padding: 5px 8px; }
 .downloads { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
 #content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.stat-group { min-width: 0; margin-bottom: 14px; }
+.stat-group h2 { font-size: 18px; margin: 0 0 8px; }
+.stat-group h2 small { color: var(--dim); font-weight: 400; font-size: 14px; margin-left: 10px; }
 .table-wrap { overflow-x: auto; }
 .stats { width: 100%; border-collapse: collapse; background: var(--panel); font-variant-numeric: tabular-nums; }
 .stats th, .stats td { padding: 6px 12px; text-align: right; border-bottom: 1px solid #26282c; white-space: nowrap; }

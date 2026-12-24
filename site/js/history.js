@@ -1,6 +1,6 @@
 import { h } from "./dom.js";
 import {
-  averageTurn, filterRounds, firstPercent, format, mapStats, matches, percent, toCsv, toMapCsv, toStatsCsv,
+  averageTurn, filterRounds, firstPercent, format, matches, percent, statGroups, toCsv, toMapCsv, toStatsCsv,
 } from "./history-data.js";
 import { SERIES, mapName } from "./lobby.js";
 import { tab } from "./storage.js";
@@ -101,10 +101,19 @@ function list() {
   app.querySelector("#content").replaceChildren(...(shown.length ? shown.map(row) : [h("p", { class: "dim" }, empty)]));
 }
 
-function statsTable() {
-  const stats = mapStats(filtered());
-  app.querySelector("#summary").textContent = plural(stats.rounds, "round");
-  if (!stats.rounds) return app.querySelector("#content").replaceChildren(h("p", { class: "dim" }, "No rounds match these filters."));
+function statsView() {
+  const shown = filtered();
+  app.querySelector("#summary").textContent = plural(shown.length, "round");
+  if (!shown.length) return app.querySelector("#content").replaceChildren(h("p", { class: "dim" }, "No rounds match these filters."));
+  app.querySelector("#content").replaceChildren(
+    ...statGroups(shown).map(({ label, stats }) =>
+      h("section", { class: "stat-group" }, h("h2", {}, label, h("small", {}, plural(stats.rounds, "round"))), statsTable(label, stats))),
+    h("p", { class: "dim" },
+      "Ban rate is how often a map was banned out of the rounds that had it in the pool. Shorter series need more bans, so compare a map with the \"All maps together\" row in the same column."),
+  );
+}
+
+function statsTable(label, stats) {
   const columns = [
     { id: "map", label: "Map", value: (r) => mapName(r.map) },
     { id: "overall", label: "Overall", note: plural(stats.rounds, "round"), value: (r) => percent(r.overall), of: (r) => r.overall },
@@ -128,19 +137,15 @@ function statsTable() {
     return h("td", {}, `${Math.round(v)}%`, h("small", {}, `${banned}/${pool}`));
   };
   const line = (r, name) => h("tr", {}, h("th", { scope: "row" }, name), columns.slice(1).map((c) => show(c, r)));
-  app.querySelector("#content").replaceChildren(
-    h("div", { class: "table-wrap" },
-      h("table", { class: "stats" },
-        h("thead", {}, h("tr", {}, columns.map((c) =>
-          h("th", { scope: "col", "aria-sort": c === by ? (sort.down ? "descending" : "ascending") : "none" },
-            h("button", { onclick: () => { sort = { by: c.id, down: c === by ? !sort.down : c.id !== "map" && c.id !== "turn" }; statsTable(); } },
-              c.label + (c === by ? (sort.down ? " \u25be" : " \u25b4") : "")),
-            c.note && h("small", {}, c.note))))),
-        h("tbody", {}, rows.map((r) => line(r, mapName(r.map)))),
-        h("tfoot", {}, line(stats.average, "All maps together")))),
-    h("p", { class: "dim" },
-      "Ban rate is how often a map was banned out of the rounds that had it in the pool. Shorter series need more bans, so compare a map with the \"All maps together\" row in the same column."),
-  );
+  return h("div", { class: "table-wrap" },
+    h("table", { class: "stats", "aria-label": `${label} ban rates` },
+      h("thead", {}, h("tr", {}, columns.map((c) =>
+        h("th", { scope: "col", "aria-sort": c === by ? (sort.down ? "descending" : "ascending") : "none" },
+          h("button", { onclick: () => { sort = { by: c.id, down: c === by ? !sort.down : c.id !== "map" && c.id !== "turn" }; statsView(); } },
+            c.label + (c === by ? (sort.down ? " \u25be" : " \u25b4") : "")),
+          c.note && h("small", {}, c.note))))),
+      h("tbody", {}, rows.map((r) => line(r, mapName(r.map)))),
+      h("tfoot", {}, line(stats.average, "All maps together"))));
 }
 
 function save(name, text) {
@@ -151,7 +156,7 @@ function save(name, text) {
 
 function page() {
   const inStats = view === "stats";
-  const show = inStats ? statsTable : list;
+  const show = inStats ? statsView : list;
   const refresh = () => load().then(page, (error) => login(error.message));
   const tabButton = (id, label) => h("button", { class: view === id ? "on" : "", "aria-pressed": String(view === id), onclick: () => { view = id; page(); } }, label);
   const pick = (label, name, options) =>
@@ -174,7 +179,7 @@ function page() {
         h("span", { class: "downloads" },
           inStats
             ? [
-                download("Download this table", "map-ban-rates.csv", () => toStatsCsv(mapStats(filtered()))),
+                download("Download this table", "map-ban-rates.csv", () => toStatsCsv(statGroups(filtered()))),
                 download("Download for pivot tables", "map-bans-by-round.csv", () => toMapCsv(filtered())),
               ]
             : download("Download rounds", "ban-history.csv", () => toCsv(filtered().filter((r) => matches(r, search)))))),
