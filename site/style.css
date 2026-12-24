@@ -197,16 +197,25 @@ b.pt { width: 28px; height: 28px; display: grid; place-items: center; border: 2p
 
 .records { max-width: 1200px; margin: 0 auto; padding: 16px; display: grid; gap: 12px; }
 .records .top { flex-wrap: wrap; }
-.records .invite { flex-wrap: wrap; }
-.records .invite input { width: 230px; padding: 5px 12px; }
-.records-body { display: grid; grid-template-columns: minmax(0, 1fr) 230px; gap: 12px; align-items: start; }
-#rounds { display: grid; gap: 10px; }
+.records .choice-options button { padding: 5px 18px; white-space: nowrap; }
+.record-filters { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.record-filters input[type="search"] { width: 210px; padding: 5px 12px; }
+.record-filters label { display: flex; align-items: center; gap: 6px; }
+.record-filters input[type="checkbox"] { width: 17px; height: 17px; accent-color: var(--gold); }
+select { font: inherit; color: inherit; background: #0e0e10; border: 1px solid var(--line); padding: 5px 8px; }
+.downloads { margin-left: auto; display: flex; flex-wrap: wrap; gap: 8px; }
+#content { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.table-wrap { overflow-x: auto; }
+.stats { width: 100%; border-collapse: collapse; background: var(--panel); font-variant-numeric: tabular-nums; }
+.stats th, .stats td { padding: 6px 12px; text-align: right; border-bottom: 1px solid #26282c; white-space: nowrap; }
+.stats th:first-child { text-align: left; position: sticky; left: 0; background: var(--panel); }
+.stats th button { background: none; border: 0; padding: 0; font-weight: 600; }
+.stats th button:hover, .stats [aria-sort$="cending"] button { color: var(--gold); }
+.stats small { color: var(--dim); font-weight: 400; margin-left: 7px; }
+.stats thead small { display: block; margin: 0; }
+.stats tbody tr:hover, .stats tbody tr:hover th { background: var(--raised); }
+.stats tfoot th, .stats tfoot td { border-top: 1px solid var(--gold); font-weight: 600; }
 .round { overflow-wrap: anywhere; }
 .round-head { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
 .round-head .tool { margin-left: auto; }
 .round-bans { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 8px; }
-.ranking { list-style: none; padding: 0; }
-.ranking li { display: flex; gap: 8px; }
-@media (max-width: 760px) {
-  .records-body { grid-template-columns: minmax(0, 1fr); }
-}

@@ -4,7 +4,7 @@ import { readFileSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import worker, { checkRound } from "../worker/index.js";
 import { applyAction, currentTurn, mapsLeft, newLobby, roundRecord } from "../site/js/lobby.js";
-import { countBans, matches, toCsv } from "../site/js/history-data.js";
+import { averageTurn, filterRounds, firstPercent, mapStats, matches, percent, toCsv, toMapCsv, toStatsCsv } from "../site/js/history-data.js";
 
 const KEY = "a long test password é";
 
@@ -138,11 +138,61 @@ test("too many requests are turned away", async () => {
   assert.equal((await add(playRound().record)).status, 429);
 });
 
-test("search, ranking, and the spreadsheet cover the record", () => {
+test("search and the spreadsheet cover the record", () => {
   const { record } = playRound();
   assert.ok(matches(record, "ANN") && matches(record, "late") && matches(record, "steel edge") && !matches(record, "zzz"));
-  assert.equal(countBans([record, record])[0][1], 2);
   const csv = toCsv([{ ...record, observers: ['=1+1"x'] }]);
   assert.ok(csv.includes(`"'=1+1""x"`));
   assert.equal(csv.trim().split("\r\n").length, 2);
+});
+
+const sample = (bestOf, banned, left, extra = {}) => ({
+  id: crypto.randomUUID(), startedAt: 0, finishedAt: 0, playerCount: 2, bestOf, firstTeam: 0, observers: [],
+  players: [{ name: "a", team: 0 }, { name: "b", team: 1 }], bans: banned.map((map, i) => ({ map, player: i % 2 })), mapsLeft: left, ...extra,
+});
+const rounds = [
+  sample(1, ["steel-edge", "grey-lake"], ["impact-zone"]),
+  sample(1, ["grey-lake", "impact-zone"], ["steel-edge"]),
+  sample(3, ["steel-edge"], ["grey-lake", "impact-zone", "riven-ground"]),
+];
+
+test("ban rates are worked out per format, overall, and only for rounds with the map in the pool", () => {
+  const stats = mapStats(rounds);
+  const row = (id) => stats.rows.find((r) => r.map === id);
+  const steel = row("steel-edge");
+  assert.equal(percent(steel.series[1]), 50);
+  assert.equal(percent(steel.series[3]), 100);
+  assert.equal(percent(steel.series[5]), null);
+  assert.deepEqual(steel.overall, { pool: 3, banned: 2 });
+  assert.equal(Math.round(firstPercent(steel)), 67);
+  assert.equal(averageTurn(steel), 1);
+  assert.equal(averageTurn(row("grey-lake")), 1.5);
+  assert.deepEqual(row("riven-ground").overall, { pool: 1, banned: 0 });
+  assert.equal(averageTurn(row("riven-ground")), null);
+  assert.deepEqual(stats.average.overall, { pool: 10, banned: 5 });
+  assert.deepEqual(stats.counts, { 1: 2, 3: 1, 5: 0, 7: 0 });
+});
+
+test("filters cover player count, dates, and solo rounds", () => {
+  const day = 24 * 3600 * 1000;
+  const now = 100 * day;
+  const list = [
+    sample(1, ["steel-edge"], ["grey-lake"], { finishedAt: now - day }),
+    sample(1, ["steel-edge"], ["grey-lake"], { finishedAt: now - 10 * day, playerCount: 4 }),
+    sample(1, ["steel-edge"], ["grey-lake"], { finishedAt: now, players: [{ name: "a", team: 0 }] }),
+  ];
+  assert.equal(filterRounds(list, {}, now).length, 2);
+  assert.equal(filterRounds(list, { solo: true }, now).length, 3);
+  assert.equal(filterRounds(list, { days: 7 }, now).length, 1);
+  assert.equal(filterRounds(list, { players: 4 }, now).length, 1);
+});
+
+test("the pivot table sheet averages to the same ban rate as the page", () => {
+  const lines = toMapCsv(rounds).trim().split("\r\n").slice(1).map((l) => l.slice(1, -1).split('","'));
+  assert.equal(lines.length, 10);
+  const steel = lines.filter((l) => l[4] === "Steel Edge").map((l) => Number(l[5]));
+  assert.equal((steel.reduce((a, b) => a + b) / steel.length) * 100, percent(mapStats(rounds).rows.find((r) => r.map === "steel-edge").overall));
+  const table = toStatsCsv(mapStats(rounds)).trim().split("\r\n");
+  assert.equal(table.length, 6);
+  assert.ok(table[1].startsWith('"Steel Edge","66.7","2","3","50.0","1","2","100.0","1","1",""'));
 });

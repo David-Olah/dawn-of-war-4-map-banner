@@ -30,7 +30,7 @@ The host's page flips the coin and sends the result to everyone.
 
 When a round of bans finishes, the host's page sends a record to `/api/rounds`: the names of the players and observers, the bans in order, the maps left, and the start and finish times. Unfinished rounds are not recorded. If sending fails, the record waits in the host's browser and is sent the next time the site is open.
 
-`/history` shows the records behind a password, with search, a spreadsheet download, and a delete button. Records are sent by players' browsers without a login, so a determined person could send a made-up one.
+`/history` shows the records behind a password, with search, a spreadsheet download, and a delete button. Its map stats view shows how often each map was banned, overall and for each series length, out of the rounds that had the map in the pool. Solo rounds are left out unless you include them. Records are sent by players' browsers without a login, so a determined person could send a made-up one.
 
 This part runs on Cloudflare Workers with a D1 database. The code is in `worker`. To set it up on a new account:
 
